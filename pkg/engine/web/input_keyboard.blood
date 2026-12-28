@@ -487,18 +487,25 @@ priv fn field_edit(mut rt: js.Runtime, n: base.NodeId, kind: str, mut data: Opti
         b = std.num.max(b, to)
     }
     let insert = if kind is "insertLineBreak" | "insertParagraph" { "\n" } else { data.clone() ?? "" }
-    // One line stays one: line breaks in what is pasted become spaces. In several lines each is one unit,
-    // as it is in the value.
-    if tag == "input" { if insert == "\n" { return false }; insert = insert.replace("\r\n", " ").replace("\n", " ") }
-    else { insert = html_lf(insert) }
+    // Each line break is one unit, as it is in the value.
+    insert = html_lf(insert)
+    if tag == "input" {
+        if data is .None && insert != "" { return false }
+        // One line stays one: the line breaks at the end go, the others become spaces.
+        let end = insert.len()
+        while end > 0 && insert.byte(end - 1) == '\n' { end -= 1 }
+        insert = insert[..end].clone()
+        insert = insert.replace("\n", " ")
+    }
     let max = web.bind.integer(ha(rt.host.doc, n, "maxlength")) ?? -1
     if insert != "" && max >= 0 && !(tag == "input" && input_type(rt.host.doc, n) == "number") {
         // The selection is replaced. Count only the UTF-16 units that survive it.
         let kept = units.to_u64() - (b-a).to_u64()
         let room = if max.to_u64() > kept { max.to_u64() - kept } else { 0 }
         if html_units(insert).to_u64() > room {
-            // Enter does nothing without room. Text still replaces the selection, by nothing if need be.
-            if data is .None { return false }
+            // A line break does nothing without room, unless it is pasted. Other text still replaces the
+            // selection, by nothing if need be.
+            if room == 0 && kind != "insertFromPaste" && insert.replace("\n", "") == "" { return false }
             insert = first_units(insert, room)
         }
     }
@@ -510,13 +517,15 @@ priv fn field_edit(mut rt: js.Runtime, n: base.NodeId, kind: str, mut data: Opti
     let next = rt.to_utf8(l)
     next.push(insert)
     next.push(rt.to_utf8(r))
-    // The same text over itself is an edit all the same: the caret goes behind it.
-    if next == current && added == 0 { return false }
+    // The same text over itself is an edit all the same: the caret goes behind it. So is a paste of which
+    // nothing went in: listeners hear of it, but the value has not changed.
+    if next == current && added == 0 && kind != "insertFromPaste" { return false }
+    let changed = next != current
     if tag == "textarea" { HTMLTextAreaElement_set_value(mut rt, n, next) }
     else { HTMLInputElement_set_value(mut rt, n, next) catch { js.Throw { .. } => return false } }
     let caret = std.num.min(a.to_u64() + added.to_u64(), html_units(edit_value(rt, n)).to_u64()).to_u32()
     edit_set(mut rt.host, n, caret, caret)
-    rt.host.events.input.edited = n
+    if changed { rt.host.events.input.edited = n }
     rt.host.html_api.data[i].user_edited = true
     rt.host.html_api.data[i].bad_input = tag == "input" && input_type(rt.host.doc, n) == "number" && next != "" && !input_num(next).is_finite()
     true

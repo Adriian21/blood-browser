@@ -68,5 +68,19 @@
 ["[\"input maxlength=3\",\"a\",\"k:End\",\"i:😀z\"]","a😀 [3,3] b:insertText=😀z i:insertText=😀"],
 ["[\"textarea maxlength=4\",\"\",\"i:abcdefgh\"]","abcd [4,4] b:insertText=abcdefgh i:insertText=abcd"],
 ["[\"textarea maxlength=5\",\"abc\",\"k:End\",\"k:Enter\",\"k:Enter\",\"k:Enter\"]","abc\n\n [5,5] b:insertLineBreak i:insertLineBreak b:insertLineBreak i:insertLineBreak b:insertLineBreak"],
-["[\"input type=number maxlength=2\",\"\",\"i:12345\"]","12345 [null,null] b:insertText=12345 i:insertText=12345"]
+["[\"input type=number maxlength=2\",\"\",\"i:12345\"]","12345 [null,null] b:insertText=12345 i:insertText=12345"],
+["[\"input\",\"XY\",\"k:Home\",\"k:ArrowRight\",\"v:a\\r\\nb\\r\\n\",\"t:!\"]","Xa b!Y [5,5] b:insertFromPaste=a\r\nb\r\n i:insertFromPaste=a b b:insertText=! i:insertText=!"],
+["[\"input\",\"XY\",\"k:Home\",\"k:ArrowRight\",\"v:a\\r\\r\\nb\",\"t:!\"]","Xa  b!Y [6,6] b:insertFromPaste=a\r\r\nb i:insertFromPaste=a  b b:insertText=! i:insertText=!"],
+["[\"input\",\"XY\",\"k:Home\",\"k:Shift+ArrowRight\",\"v:\\r\\n\",\"t:!\"]","!Y [1,1] b:insertFromPaste=\r\n i:insertFromPaste b:insertText=! i:insertText=!"],
+["[\"input\",\"XY\",\"k:Home\",\"k:ArrowRight\",\"e:insertText:a\\n\",\"t:!\"]","Xa!Y [3,3] i:insertText=a b:insertText=! i:insertText=!"],
+["[\"input maxlength=3\",\"\",\"v:abc\\r\\n\"]","abc [3,3] b:insertFromPaste=abc\r\n i:insertFromPaste=abc"],
+["[\"textarea\",\"XY\",\"k:Home\",\"k:ArrowRight\",\"v:a\\r\\nb\",\"t:!\"]","Xa\nb!Y [5,5] b:insertFromPaste=a\r\nb i:insertFromPaste=a\nb b:insertText=! i:insertText=!"],
+["[\"textarea\",\"XY\",\"k:Home\",\"k:ArrowRight\",\"v:a\\r\\r\\nb\",\"t:!\"]","Xa\n\nb!Y [6,6] b:insertFromPaste=a\r\r\nb i:insertFromPaste=a\n\nb b:insertText=! i:insertText=!"],
+["[\"textarea maxlength=3\",\"\",\"v:a\\r\\nbc\"]","a\nb [3,3] b:insertFromPaste=a\r\nbc i:insertFromPaste=a\nb"],
+["[\"input\",\"XY\",\"k:End\",\"v:\\n\"]","XY [2,2] b:insertFromPaste=\n i:insertFromPaste"],
+["[\"input maxlength=3\",\"abc\",\"k:End\",\"v:X\"]","abc [3,3] b:insertFromPaste=X i:insertFromPaste"],
+["[\"textarea maxlength=3\",\"abc\",\"k:End\",\"v:X\"]","abc [3,3] b:insertFromPaste=X i:insertFromPaste"],
+["[\"input maxlength=5\",\"abcdefgh\",\"k:Home\",\"k:Shift+ArrowRight\",\"v:XYZ\"]","bcdefgh [0,0] b:insertFromPaste=XYZ i:insertFromPaste"],
+["[\"textarea maxlength=3\",\"abcde\",\"k:Home\",\"k:Shift+ArrowRight\",\"v:\\n\"]","bcde [0,0] b:insertFromPaste=\n i:insertFromPaste"],
+["[\"textarea maxlength=3\",\"abcde\",\"k:Home\",\"k:Shift+ArrowRight\",\"e:insertText:\\r\\n\"]","abcde [0,1] "]
 ]
