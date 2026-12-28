@@ -25,7 +25,12 @@ const C=[
 ];
 const F=[ ['input','abc def','k:End','k:Control+Backspace'], ['input','abc','k:Home','t:x'], ['textarea','ab\ncd','k:Control+Home','k:ArrowDown','t:!'],['textarea','ab\ncd\nef','k:Control+End','k:Home','t:!'],
  ['textarea','ab\ncd','k:Control+Home','k:End','t:!'], ['textarea','abc','k:Control+a','k:Control+x','k:Control+v','k:Control+v'], ['input','abc','k:End','t:de','k:Control+z'],['input','hello world','d:','t:X'],
- ['textarea','one two','k:Control+Home','k:Control+Shift+ArrowRight','t:X'],['input','abc','k:Home','k:Shift+End','t:Z'],['textarea','','t:a','k:Enter','t:b','k:ArrowUp','t:c'] ];
+ ['textarea','one two','k:Control+Home','k:Control+Shift+ArrowRight','t:X'],['input','abc','k:Home','k:Shift+End','t:Z'],['textarea','','t:a','k:Enter','t:b','k:ArrowUp','t:c'],
+ // What is longer than maxlength is cut to the room there is. A number has no such limit.
+ ['input maxlength=5','','i:abcdefgh'], ['input maxlength=5','abc','k:End','i:XYZW'], ['input maxlength=5','abc','k:End','i:XYZW','k:Control+z'], ['input maxlength=5','abcde','k:End','i:X'],
+ ['input maxlength=5','abcde','k:Home','k:Shift+ArrowRight','k:Shift+ArrowRight','e:insertText:XYZW'], ['input maxlength=5','abcdefgh','k:Home','k:Shift+ArrowRight','e:insertText:XYZ'],
+ ['input maxlength=2','a','k:End','i:😀z'], ['input maxlength=3','a','k:End','i:😀z'], ['textarea maxlength=4','','i:abcdefgh'],
+ ['textarea maxlength=5','abc','k:End','k:Enter','k:Enter','k:Enter'], ['input type=number maxlength=2','','i:12345'] ];
 async function run(exe){ const b=await chromium.launch({executablePath:exe}); const out=[]
  for(const [k,list] of [['rich',C],['field',F]]) for(const c of list){ const p=await b.newPage(); p.setDefaultTimeout(3000); let steps, sel
   try{ if(k=='rich'){ await p.setContent(`<style>body{font:16px monospace}</style><div id=e contenteditable style="width:400px">${c[0]}</div>`); steps=c.slice(1); sel='#e'} else { await p.setContent(`<${c[0]} id=e></${c[0]}>`); await p.$eval('#e',(e,v)=>e.value=v,c[1]); steps=c.slice(2); sel='#e'}

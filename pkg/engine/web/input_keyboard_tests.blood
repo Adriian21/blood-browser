@@ -428,3 +428,41 @@ test "insertText fits the remaining UTF-16 budget after replacing a selection" {
     assert p.evaluate("!z.validity.tooLong && z.checkValidity()")? == "true"
     assert p.evaluate("z.removeAttribute('maxlength');z.setAttribute('minlength','5');!z.validity.tooShort && z.checkValidity()")? == "true"
 }
+
+/// Puts `text` over what is selected from `a` to `b` of `value`, then types a mark where the caret is.
+priv fn put_and_mark(field: str, value: str, a: u32, b: u32, text: str) -> str fails { std.sys.IoError, ScriptError } {
+    let p = input_page(field)?
+    defer p.close()
+    let _ = p.evaluate("var x=document.querySelector('#x'),seen=[];x.value='$value';x.focus();x.setSelectionRange($a,$b);x.oninput=e=>seen.push(e.data)")?
+    insert_text(mut p, text)
+    let _ = p.evaluate("var had=[x.value,x.selectionStart,...seen];x.removeAttribute('maxlength')")?
+    insert_text(mut p, "!")
+    p.evaluate("[...had,x.value]")?
+}
+
+// The values and carets here are what Chrome 153 leaves after a paste.
+test "input: a Windows line break is one unit, for the caret and for maxlength" {
+    assert put_and_mark("<textarea id=x></textarea>", "XY", 1, 1, "a\r\nb")? == r#"["Xa\nbY",4,"a\nb","Xa\nb!Y"]"#
+    assert put_and_mark("<textarea id=x></textarea>", "XY", 1, 1, "a\r\nb\r\nc")? == r#"["Xa\nb\ncY",6,"a\nb\nc","Xa\nb\nc!Y"]"#
+    assert put_and_mark("<textarea id=x maxlength=3></textarea>", "", 0, 0, "a\r\nb")? == r#"["a\nb",3,"a\nb","a\nb!"]"#
+    assert put_and_mark("<textarea id=x maxlength=4></textarea>", "", 0, 0, "a\r\nbcde")? == r#"["a\nbc",4,"a\nbc","a\nbc!"]"#
+}
+
+test "input: text without room still replaces the selection" {
+    assert put_and_mark("<input id=x maxlength=5>", "abcdefgh", 1, 2, "XYZ")? == r#"["acdefgh",1,"","a!cdefgh"]"#
+    assert put_and_mark("<textarea id=x maxlength=5></textarea>", "abcdefgh", 1, 3, "XYZ")? == r#"["adefgh",1,"","a!defgh"]"#
+    assert put_and_mark("<input id=x maxlength=2>", "ab", 1, 2, "🍎")? == r#"["a",1,"","a!"]"#
+    // With nothing selected there is nothing to replace, and no event.
+    assert put_and_mark("<input id=x maxlength=2>", "ab", 2, 2, "c")? == r#"["ab",2,"ab!"]"#
+}
+
+test "input: Enter leaves a full textarea alone, selection and all" {
+    let p = input_page("<textarea id=x maxlength=5>abc</textarea>")?
+    defer p.close()
+    let _ = p.evaluate("var x=document.querySelector('#x');x.focus();x.setSelectionRange(3,3)")?
+    for _ in 0..3 { p.press("Enter")? }
+    assert p.evaluate("x.value")? == r#""abc\n\n""#
+    let _ = p.evaluate("x.value='abcdefgh';x.setSelectionRange(1,2)")?
+    p.press("Enter")?
+    assert p.evaluate("x.value")? == r#""abcdefgh""#
+}
