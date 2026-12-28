@@ -444,6 +444,10 @@ priv fn put_and_mark(field: str, value: str, a: u32, b: u32, text: str) -> str f
 test "input: a Windows line break is one unit, for the caret and for maxlength" {
     assert put_and_mark("<textarea id=x></textarea>", "XY", 1, 1, "a\r\nb")? == r#"["Xa\nbY",4,"a\nb","Xa\nb!Y"]"#
     assert put_and_mark("<textarea id=x></textarea>", "XY", 1, 1, "a\r\nb\r\nc")? == r#"["Xa\nb\ncY",6,"a\nb\nc","Xa\nb\nc!Y"]"#
+    // A lone carriage return is a line break too, also right before a Windows one.
+    assert put_and_mark("<textarea id=x></textarea>", "XY", 1, 1, "a\rb")? == r#"["Xa\nbY",4,"a\nb","Xa\nb!Y"]"#
+    assert put_and_mark("<textarea id=x></textarea>", "XY", 1, 1, "a\r\r\nb")? == r#"["Xa\n\nbY",5,"a\n\nb","Xa\n\nb!Y"]"#
+    assert put_and_mark("<textarea id=x maxlength=3></textarea>", "", 0, 0, "a\r\r\nb")? == r#"["a\n\n",3,"a\n\n","a\n\n!"]"#
     assert put_and_mark("<textarea id=x maxlength=3></textarea>", "", 0, 0, "a\r\nb")? == r#"["a\nb",3,"a\nb","a\nb!"]"#
     assert put_and_mark("<textarea id=x maxlength=4></textarea>", "", 0, 0, "a\r\nbcde")? == r#"["a\nbc",4,"a\nbc","a\nbc!"]"#
 }
